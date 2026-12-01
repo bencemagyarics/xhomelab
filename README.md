@@ -109,10 +109,10 @@ Tailnet ──✓── everything on xhomelab + the whole LAN (subnet router)
 
 ## Roadmap
 
-- [ ] **Immich** (to replace Google Photos, about 65 GB to import) on **2 HDDs in RAID1 (btrfs)**, either in a USB 2-bay enclosure or through an M.2-to-SATA adapter to a drive tray in the rack
+- [ ] **Immich** (to replace Google Photos) on **2× 1 TB Seagate BarraCuda in RAID1 (btrfs)**: two free drives rescued from old PCs. Drive 1 is tested, wiped and ready; drive 2 is still being checked; the powered USB adapter is on its way. The Google Takeout export (2 zips, about 69 GB) is already downloaded on the server, ready for the import with immich-go.
 - [ ] **Second backup copy** on a USB disk
-- [ ] **Off-site target** to replace Google Drive: a Hetzner Storage Box or a disk at a friend's place
+- [ ] **Photos off-site**: once Immich runs, photos also go to Proton Drive (rclone sync). The encrypted restic backup to Google Drive stays.
 
 ---
 
-<sub>Last updated 30 November 2026.</sub>
+<sub>Last updated 1 December 2026.</sub>
