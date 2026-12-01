@@ -1,6 +1,6 @@
 # XHOMELAB
 
-A small home server that runs DNS and ad blocking for the whole home network, a smart home, a password manager, contacts and calendars, a file share and a torrent client. All of it fits on one second-hand mini PC in a self-built 10" rack.
+A small home server that runs DNS and ad blocking for the whole home network, a smart home, a password manager, contacts and calendars, music streaming, a file share and a torrent client. All of it fits on one second-hand mini PC in a self-built 10" rack.
 
 ![XHOMELAB home network diagram](docs/xhomelab-diagram.png)
 
@@ -32,6 +32,7 @@ A small home server that runs DNS and ad blocking for the whole home network, a 
 | **qBittorrent** | Torrent client. Downloads go straight to the Samba share | `:8081` web UI, `:6881` peers |
 | **Vaultwarden** | Self-hosted Bitwarden server for passwords | **Tailnet only**: HTTPS through `tailscale serve` on :443 |
 | **Radicale** | Contacts and calendars (CardDAV/CalDAV) | **Tailnet only**: HTTPS through `tailscale serve` on :5232 |
+| **Navidrome** *(test)* | Music streaming (Subsonic API, Substreamer app on the phone). New albums are sorted into the library automatically with beets every 15 minutes, from a drop folder or qBittorrent's `music` category. It runs on a small test library until the RAID drives are in | **Tailnet only**: HTTPS through `tailscale serve` on :4533 |
 
 Each compose project gets its own `/24` from a pinned pool (`172.20.0.0/16`), so the container addresses never move.
 
