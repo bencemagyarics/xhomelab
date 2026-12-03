@@ -1,0 +1,33 @@
+#!/bin/sh
+# Record the result of a backup run for the dashboard.
+# Call it once at the end of the backup script, for example:
+#
+#   xhomelab-dashboard-backup-result ok "$SNAPSHOT_ID" "184 MiB" "$SECONDS"
+#
+# Arguments: RESULT (ok | warning | partial | failed), then optionally
+# SNAPSHOT (short id), ADDED (human readable size), DURATION (seconds).
+set -eu
+
+DIR=/var/lib/xhomelab-dashboard
+RESULT=${1:-}
+SNAPSHOT=${2:-}
+ADDED=${3:-}
+DURATION=${4:-}
+
+case "$RESULT" in
+  ok|warning|partial|failed) ;;
+  *) echo "usage: $0 ok|warning|partial|failed [snapshot] [added] [duration-seconds]" >&2; exit 2 ;;
+esac
+
+# keep the values simple so the JSON stays valid
+clean() { printf '%s' "$1" | tr -cd 'A-Za-z0-9 ._-' | cut -c1-40; }
+SNAPSHOT=$(clean "$SNAPSHOT")
+ADDED=$(clean "$ADDED")
+case "$DURATION" in ''|*[!0-9]*) DURATION=null ;; esac
+
+mkdir -p "$DIR"
+TMP=$(mktemp "$DIR/.backup.XXXXXX")
+printf '{"time":"%s","result":"%s","snapshot":"%s","added":"%s","duration":%s}\n' \
+  "$(date -Iseconds)" "$RESULT" "$SNAPSHOT" "$ADDED" "$DURATION" > "$TMP"
+chmod 644 "$TMP"
+mv "$TMP" "$DIR/backup.json"

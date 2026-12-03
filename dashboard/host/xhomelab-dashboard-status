@@ -1,0 +1,84 @@
+#!/usr/bin/env python3
+"""Write /var/lib/xhomelab-dashboard/host.json for the dashboard.
+
+Runs as root every minute (systemd timer) so the dashboard container never
+needs the Docker or Tailscale socket. Only names and states are written:
+no IPs, no tailnet name, no keys.
+"""
+
+import json
+import os
+import re
+import subprocess
+import tempfile
+from datetime import datetime, timezone
+
+OUT_DIR = "/var/lib/xhomelab-dashboard"
+OUT = os.path.join(OUT_DIR, "host.json")
+
+
+def run(cmd):
+    try:
+        return subprocess.run(cmd, capture_output=True, text=True, timeout=20, check=True).stdout
+    except (OSError, subprocess.SubprocessError):
+        return None
+
+
+def containers():
+    out = run(["docker", "ps", "-a", "--format", "{{.Names}}\t{{.State}}\t{{.Status}}"])
+    items = []
+    for line in (out or "").splitlines():
+        parts = line.split("\t")
+        if len(parts) == 3:
+            items.append({"name": parts[0], "state": parts[1], "status": parts[2]})
+    return sorted(items, key=lambda c: c["name"])
+
+
+def tailscale():
+    out = run(["tailscale", "status", "--json"])
+    if not out:
+        return []
+    try:
+        data = json.loads(out)
+    except ValueError:
+        return []
+    devices = []
+    me = data.get("Self") or {}
+    if me:
+        devices.append({"name": me.get("HostName", "this server"), "online": True,
+                        "os": me.get("OS", ""), "self": True})
+    for peer in (data.get("Peer") or {}).values():
+        if peer.get("ShareeNode"):
+            continue
+        devices.append({"name": peer.get("HostName", "?"), "online": bool(peer.get("Online")),
+                        "os": peer.get("OS", ""), "last_seen": peer.get("LastSeen")})
+    return devices
+
+
+def pending_updates():
+    try:
+        with open("/var/lib/update-notifier/updates-available", encoding="utf-8") as f:
+            m = re.search(r"(\d+)\s+update", f.read())
+            return int(m.group(1)) if m else 0
+    except OSError:
+        return None
+
+
+def main():
+    os.makedirs(OUT_DIR, mode=0o755, exist_ok=True)
+    data = {
+        "generated": datetime.now(timezone.utc).isoformat(),
+        "containers": containers(),
+        "tailscale": tailscale(),
+        "reboot_required": os.path.exists("/var/run/reboot-required"),
+        "updates": pending_updates(),
+    }
+    fd, tmp = tempfile.mkstemp(dir=OUT_DIR, prefix=".host.")
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        json.dump(data, f)
+    os.chmod(tmp, 0o644)
+    os.replace(tmp, OUT)
+
+
+if __name__ == "__main__":
+    main()

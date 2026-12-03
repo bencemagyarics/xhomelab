@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0f15">
+<meta name="color-scheme" content="dark">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>xhomelab</title>
+<link rel="manifest" href="/static/manifest.webmanifest">
+<link rel="icon" href="/static/app-icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/static/app-icon-192.png">
+<link rel="stylesheet" href="/static/style.css">
+<script src="/static/app.js" defer></script>
+</head>
+<body>
+<div class="page">
+  <header class="top" id="top">
+    <div class="hello">
+      <p class="date" id="date">&nbsp;</p>
+      <h1 id="greeting">Hello</h1>
+      <p class="sub" id="summary">Loading…</p>
+    </div>
+    <div class="clock" id="clock">--:--</div>
+  </header>
+
+  <div class="chips" id="chips" aria-label="Status"></div>
+
+  <main>
+    <section id="sec-server" class="section" data-tab="server">
+      <div class="sec-head"><h2>Server</h2><span class="sec-meta" id="server-meta"></span></div>
+      <div class="grid" id="server-body"></div>
+    </section>
+
+    <section id="sec-home" class="section" data-tab="home">
+      <div class="sec-head"><h2>Home</h2><span class="sec-meta" id="home-meta"></span></div>
+      <div class="grid" id="home-body"></div>
+    </section>
+
+    <section id="sec-services" class="section" data-tab="services">
+      <div class="sec-head"><h2>Services</h2><span class="sec-meta" id="services-meta"></span></div>
+      <div class="grid" id="services-body"></div>
+    </section>
+
+    <section id="sec-media" class="section" data-tab="media">
+      <div class="sec-head"><h2>Music &amp; day</h2><span class="sec-meta" id="media-meta"></span></div>
+      <div class="grid" id="media-body"></div>
+    </section>
+
+    <footer class="foot" id="foot"></footer>
+  </main>
+</div>
+
+<nav class="tabs" aria-label="Sections">
+  <button type="button" data-go="server" class="active"><span class="ti" data-icon="server"></span>Server</button>
+  <button type="button" data-go="home"><span class="ti" data-icon="bulb"></span>Home</button>
+  <button type="button" data-go="services"><span class="ti" data-icon="stack"></span>Services</button>
+  <button type="button" data-go="media"><span class="ti" data-icon="note"></span>Day</button>
+</nav>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

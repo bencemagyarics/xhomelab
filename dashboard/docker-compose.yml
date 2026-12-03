@@ -1,0 +1,53 @@
+# xhomelab dashboard. Reachable only on 127.0.0.1; published to the tailnet with
+#   sudo tailscale serve --bg --https=8443 http://127.0.0.1:8090
+#
+# Secrets live in .env next to this file (chmod 600, never committed).
+
+services:
+  dashboard:
+    build: .
+    image: xhomelab-dashboard:local
+    container_name: dashboard
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      STATE_DIR: /state
+    ports:
+      - "127.0.0.1:8090:8090"
+    volumes:
+      # host.json + backup.json, written by the host status timer and the backup script
+      - /var/lib/xhomelab-dashboard:/state:ro
+    extra_hosts:
+      # Glances (:61208) and Home Assistant (:8123, host network) run on the host itself
+      - "host.docker.internal:host-gateway"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 160m
+    pids_limit: 100
+    networks:
+      - default
+      # Joined so the dashboard can reach these containers by name.
+      # Navidrome and Radicale only publish on 127.0.0.1, so this is the only way in.
+      - pihole
+      - qbittorrent
+      - navidrome
+      - radicale
+
+networks:
+  pihole:
+    external: true
+    name: pihole_default
+  qbittorrent:
+    external: true
+    name: qbittorrent_default
+  navidrome:
+    external: true
+    name: navidrome_default
+  radicale:
+    external: true
+    name: radicale_default

@@ -1,0 +1,13 @@
+[Unit]
+Description=Write host status (containers, Tailscale, updates) for the xhomelab dashboard
+After=docker.service tailscaled.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/xhomelab-dashboard-status
+Nice=10
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=full
+ReadWritePaths=/var/lib/xhomelab-dashboard
