@@ -55,7 +55,23 @@ Each compose project gets its own `/24` from a pinned pool (`172.20.0.0/16`), so
 | AVATTO thermostat | `.21` | Wi-Fi, Tuya |
 | Roborock vacuum | `.22` | Wi-Fi, Xiaomi Home |
 | 8× Yeelight Ceiling Light Pro | `.23` – `.30` | Wi-Fi, Xiaomi Home |
-| Laptop (`loq`, Fedora), phone (`pixel-10`), guests | `.31` and up | Dynamic. They also reach home over Tailscale |
+| Laptop (`loq`, Fedora), phone (`pixel`), guests | `.31` and up | Dynamic. They also reach home over Tailscale |
+
+## Dashboard
+
+A phone-first dashboard for the server, installed on the phone as an app. Tailnet only. Screenshots use demo data.
+
+<table>
+<tr>
+<td><img src="docs/dashboard/phone-server.png" alt="Server: CPU, RAM, SSD and temperature gauges, CPU graph, network" width="200"></td>
+<td><img src="docs/dashboard/phone-home.png" alt="Home: light tiles with dimmers, thermostat" width="200"></td>
+<td><img src="docs/dashboard/phone-services.png" alt="Services: containers, Pi-hole, qBittorrent" width="200"></td>
+<td><img src="docs/dashboard/phone-day.png" alt="Day: weather forecast and calendar" width="200"></td>
+</tr>
+<tr align="center"><td>Server</td><td>Home</td><td>Services</td><td>Day</td></tr>
+</table>
+
+On a computer it spreads into columns: [desktop screenshot](docs/dashboard/desktop.png). Code, security notes and setup guide: [`dashboard/`](dashboard/).
 
 ---
 

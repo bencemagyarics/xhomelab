@@ -120,7 +120,7 @@ def host() -> dict:
         "stale": False,
         "containers": [{"name": n, "state": "running", "status": s} for n, s in names],
         "tailscale": [{"name": "xhomelab", "online": True, "os": "linux", "self": True},
-                      {"name": "pixel-10", "online": True, "os": "android"},
+                      {"name": "pixel", "online": True, "os": "android"},
                       {"name": "loq", "online": False, "os": "linux",
                        "last_seen": (now - timedelta(hours=3)).isoformat()}],
         "reboot_required": False, "updates": 3,

@@ -4,6 +4,15 @@ A small, phone-first dashboard for the xhomelab server: server health, smart hom
 
 It is a single FastAPI app with a plain HTML/CSS/JS front end (no build step). It installs on the phone as a PWA.
 
+<p>
+<img src="../docs/dashboard/phone-server.png" alt="Server section" width="180">
+<img src="../docs/dashboard/phone-home.png" alt="Home section" width="180">
+<img src="../docs/dashboard/phone-services.png" alt="Services section" width="180">
+<img src="../docs/dashboard/phone-day.png" alt="Day section" width="180">
+</p>
+
+<sub>Demo data. Desktop layout: [`docs/dashboard/desktop.png`](../docs/dashboard/desktop.png).</sub>
+
 ## What it shows
 
 | Section | Contents | Source |
