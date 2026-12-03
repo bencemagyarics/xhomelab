@@ -55,13 +55,45 @@ def tailscale():
     return devices
 
 
+UPDATES_CACHE = os.path.join(OUT_DIR, ".updates")
+APT_STATE = ("/var/lib/apt/lists", "/var/lib/dpkg/status")
+
+
+def _apt_mtime():
+    return max((os.path.getmtime(p) for p in APT_STATE if os.path.exists(p)), default=0)
+
+
 def pending_updates():
+    # Ubuntu desktop/update-notifier writes this file; many servers don't have it.
     try:
         with open("/var/lib/update-notifier/updates-available", encoding="utf-8") as f:
             m = re.search(r"(\d+)\s+update", f.read())
             return int(m.group(1)) if m else 0
     except OSError:
+        pass
+    # Fallback: simulate an upgrade (no changes, no lock). Only recount when the
+    # package lists or installed packages changed, so this is cheap every minute.
+    mtime = _apt_mtime()
+    try:
+        with open(UPDATES_CACHE, encoding="utf-8") as f:
+            cached = json.load(f)
+        if cached.get("mtime") == mtime:
+            return cached.get("count")
+    except (OSError, ValueError):
+        pass
+    try:
+        out = subprocess.run(["apt-get", "-s", "-o", "Debug::NoLocking=1", "dist-upgrade"],
+                             capture_output=True, text=True, timeout=60,
+                             env={**os.environ, "LC_ALL": "C"}).stdout
+    except (OSError, subprocess.TimeoutExpired):
         return None
+    count = sum(1 for line in out.splitlines() if line.startswith("Inst "))
+    try:
+        with open(UPDATES_CACHE, "w", encoding="utf-8") as f:
+            json.dump({"mtime": mtime, "count": count}, f)
+    except OSError:
+        pass
+    return count
 
 
 def main():
