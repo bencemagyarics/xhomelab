@@ -78,12 +78,6 @@ def qbit() -> dict:
             ]}
 
 
-def music() -> dict:
-    return {"playing": [{"title": "Strobe", "artist": "deadmau5", "album": "For Lack of a Better Name",
-                         "year": 2009, "cover": None, "player": "Substreamer", "minutes_ago": 0, "duration": 637}],
-            "songs": 512, "scanning": False}
-
-
 def calendar() -> dict:
     local = tz()
     today = datetime.now(local).replace(hour=0, minute=0, second=0, microsecond=0)
@@ -135,7 +129,7 @@ def host() -> dict:
     }
 
 
-DEMO_SOURCES = {"server": server, "home": home, "pihole": pihole, "qbit": qbit, "music": music,
+DEMO_SOURCES = {"server": server, "home": home, "pihole": pihole, "qbit": qbit,
                 "calendar": calendar, "weather": weather, "host": host}
 
 

@@ -2,18 +2,16 @@
 
 Rules for every source:
 - Never put a secret, token or full upstream URL into returned data or error
-  text (upstream URLs can carry tokens, e.g. the Subsonic API).
+  text (upstream URLs can carry tokens).
 - Errors are reduced to a short, generic reason.
 """
 
 from __future__ import annotations
 
 import asyncio
-import hashlib
 import json
 import os
 import re
-import secrets
 import time
 import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
@@ -426,61 +424,6 @@ async def fetch_qbit() -> dict:
 
 
 # --------------------------------------------------------------------------
-# Navidrome (Subsonic API)
-# --------------------------------------------------------------------------
-
-def _subsonic_params() -> dict:
-    salt = secrets.token_hex(6)
-    token = hashlib.md5((config.NAVIDROME_PASSWORD + salt).encode()).hexdigest()
-    return {"u": config.NAVIDROME_USER, "t": token, "s": salt, "v": "1.16.1",
-            "c": "xhomelab-dashboard", "f": "json"}
-
-
-async def _subsonic(method: str, **params) -> dict:
-    r = await get_client().get(f"{config.NAVIDROME_URL}/rest/{method}",
-                               params={**_subsonic_params(), **params})
-    r.raise_for_status()
-    body = r.json().get("subsonic-response", {})
-    if body.get("status") != "ok":
-        code = body.get("error", {}).get("code")
-        raise SourceError("login rejected" if code in (40, 41) else "Navidrome error")
-    return body
-
-
-async def fetch_music() -> dict:
-    if not (config.NAVIDROME_URL and config.NAVIDROME_USER):
-        raise SourceError("not configured")
-    now, scan = await asyncio.gather(_subsonic("getNowPlaying"), _subsonic("getScanStatus"),
-                                     return_exceptions=True)
-    if isinstance(now, Exception):
-        raise now
-    entries = now.get("nowPlaying", {}).get("entry", []) or []
-    playing = [{
-        "title": e.get("title"), "artist": e.get("artist"), "album": e.get("album"),
-        "year": e.get("year"), "cover": e.get("coverArt"), "player": e.get("playerName"),
-        "minutes_ago": e.get("minutesAgo"), "duration": e.get("duration"),
-    } for e in entries]
-    songs = scan.get("scanStatus", {}).get("count") if isinstance(scan, dict) else None
-    return {"playing": playing, "songs": songs,
-            "scanning": scan.get("scanStatus", {}).get("scanning") if isinstance(scan, dict) else None}
-
-
-COVER_ID = re.compile(r"^[A-Za-z0-9_-]{1,80}$")
-
-
-async def fetch_cover(cover_id: str) -> tuple[bytes, str]:
-    if not COVER_ID.match(cover_id) or not config.NAVIDROME_URL:
-        raise SourceError("invalid cover")
-    r = await get_client().get(f"{config.NAVIDROME_URL}/rest/getCoverArt",
-                               params={**_subsonic_params(), "id": cover_id, "size": "240"})
-    r.raise_for_status()
-    ctype = r.headers.get("content-type", "")
-    if not ctype.startswith("image/"):
-        raise SourceError("not an image")
-    return r.content, ctype
-
-
-# --------------------------------------------------------------------------
 # Radicale (CalDAV): today's and tomorrow's events
 # --------------------------------------------------------------------------
 
@@ -709,7 +652,6 @@ SOURCES = {
     "home": Cached(fetch_home, 4),
     "pihole": Cached(fetch_pihole, 15),
     "qbit": Cached(fetch_qbit, 4),
-    "music": Cached(fetch_music, 8),
     "calendar": Cached(fetch_calendar, 300),
     "weather": Cached(fetch_weather, 900),
     "host": Cached(fetch_host, 20),

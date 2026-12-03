@@ -67,7 +67,7 @@ const P = {
   server: '<rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/>',
   bulb: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/>',
   stack: '<path d="M12 3 3 8l9 5 9-5-9-5z"/><path d="m3 13 9 5 9-5"/>',
-  note: '<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
   power: '<path d="M12 3v9"/><path d="M6.3 6.3a8 8 0 1 0 11.4 0"/>',
   play: '<path d="M7 4v16l13-8z"/>',
   pause: '<path d="M8 5v14M16 5v14"/>',
@@ -384,21 +384,10 @@ function renderServices(S) {
   setHTML("services-body", out.join(""));
 }
 
-/* ---------------- media & day ---------------- */
+/* ---------------- day ---------------- */
 function renderMedia(S) {
-  const mu = S.music, wx = S.weather, cal = S.calendar;
+  const wx = S.weather, cal = S.calendar;
   const out = [];
-  if (mu?.data) {
-    const m = mu.data, p = m.playing[0];
-    const cover = p?.cover ? `<img class="cover" src="/api/cover/${encodeURIComponent(p.cover)}" alt="">` : `<div class="cover ph">${icon("note")}</div>`;
-    out.push(`<div class="card c-purple">${staleNote(mu)}<div class="card-head"><img src="/static/icons/navidrome.svg" alt=""><div class="grow"><div class="card-title">Navidrome</div><div class="card-sub">${m.songs != null ? m.songs.toLocaleString() + " songs" : "Music"}${m.scanning ? " · scanning…" : ""}</div></div>
-      ${p ? '<span class="badge ok"><span class="eq"><i></i><i></i><i></i></span> PLAYING</span>' : '<span class="badge">IDLE</span>'}</div>
-      ${p ? `<div class="np">${cover}<div class="grow"><div class="tt">${esc(p.title)}</div><div class="ar">${esc(p.artist)}${p.album ? " · " + esc(p.album) : ""}</div>
-        <div class="pl"><span class="badge info">${esc(p.player || "player")}</span>${p.duration ? `<span class="badge">${fmtDur(p.duration).replace("m", " min")}</span>` : ""}</div></div></div>
-        <p class="card-sub">Playback is controlled in ${esc(p.player || "the player app")}. The Subsonic API can't pause or skip another app's playback.</p>`
-        : '<p class="empty">Nothing playing right now.</p>'}</div>`);
-  } else out.push(unavailable("Navidrome", "/static/icons/navidrome.svg", mu));
-
   if (wx?.data) {
     const w = wx.data;
     const days = w.days.map((d, i) => {

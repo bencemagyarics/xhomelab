@@ -2,7 +2,6 @@
 
 GET  /api/state         everything the page shows (cached per source)
 POST /api/action        allow-listed smart-home actions
-GET  /api/cover/{id}    Navidrome cover art, proxied so the phone never sees a token
 GET  /healthz           container health check
 """
 
@@ -110,17 +109,6 @@ async def action(request: Request):
     except Exception as exc:  # noqa: BLE001
         return JSONResponse({"ok": False, "error": sources.safe_reason(exc)}, status_code=400)
     return {"ok": True}
-
-
-@app.get("/api/cover/{cover_id}")
-async def cover(cover_id: str):
-    if config.DEMO:
-        return FileResponse(os.path.join(STATIC, "icons", "navidrome.svg"), media_type="image/svg+xml")
-    try:
-        content, ctype = await sources.fetch_cover(cover_id)
-    except Exception:  # noqa: BLE001
-        return Response(status_code=404)
-    return Response(content, media_type=ctype, headers={"Cache-Control": "private, max-age=86400"})
 
 
 @app.get("/")

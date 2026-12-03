@@ -45,11 +45,6 @@ QBIT_URL = _env("QBIT_URL")  # e.g. http://qbittorrent:8081
 QBIT_USER = _env("QBIT_USER")
 QBIT_PASSWORD = _env("QBIT_PASSWORD")
 
-# Navidrome (Subsonic API)
-NAVIDROME_URL = _env("NAVIDROME_URL")  # e.g. http://navidrome:4533
-NAVIDROME_USER = _env("NAVIDROME_USER")
-NAVIDROME_PASSWORD = _env("NAVIDROME_PASSWORD")
-
 # Radicale (CalDAV)
 RADICALE_URL = _env("RADICALE_URL")  # e.g. http://radicale:5232
 RADICALE_USER = _env("RADICALE_USER")

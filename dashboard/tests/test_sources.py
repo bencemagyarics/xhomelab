@@ -79,13 +79,6 @@ def handler(request: httpx.Request) -> httpx.Response:
     if p == "/api/v2/torrents/info":
         return httpx.Response(200, json=[{"name": "a", "state": "downloading", "progress": 0.5, "dlspeed": 900, "eta": 60},
                                          {"name": "b", "state": "stalledUP"}, {"name": "c", "state": "stoppedDL"}])
-    # Navidrome
-    if p == "/rest/getNowPlaying":
-        assert "t" in request.url.params and "s" in request.url.params and "p" not in request.url.params
-        return httpx.Response(200, json={"subsonic-response": {"status": "ok", "nowPlaying": {"entry": [
-            {"title": "Strobe", "artist": "deadmau5", "coverArt": "al-1", "playerName": "Substreamer"}]}}})
-    if p == "/rest/getScanStatus":
-        return httpx.Response(200, json={"subsonic-response": {"status": "ok", "scanStatus": {"count": 512, "scanning": False}}})
     # Radicale
     if request.method == "PROPFIND":
         return httpx.Response(207, text="""<?xml version="1.0"?><multistatus xmlns="DAV:" xmlns:C="urn:ietf:params:xml:ns:caldav">
@@ -111,8 +104,7 @@ def fake(monkeypatch):
     sources._calendars = None
     for k, v in {"GLANCES_URL": "http://g", "HA_URL": "http://ha", "HA_TOKEN": "secret-ha",
                  "PIHOLE_URL": "http://ph", "PIHOLE_PASSWORD": "app-pass", "QBIT_URL": "http://qb",
-                 "QBIT_USER": "u", "QBIT_PASSWORD": "p", "NAVIDROME_URL": "http://nd", "NAVIDROME_USER": "u",
-                 "NAVIDROME_PASSWORD": "pw", "RADICALE_URL": "http://rad", "RADICALE_USER": "me",
+                 "QBIT_USER": "u", "QBIT_PASSWORD": "p", "RADICALE_URL": "http://rad", "RADICALE_USER": "me",
                  "RADICALE_PASSWORD": "x", "TIMEZONE": "UTC"}.items():
         monkeypatch.setattr(config, k, v)
     CALLS.clear()
@@ -169,13 +161,6 @@ def test_qbit():
     q = run(sources.fetch_qbit())
     assert q["counts"] == {"downloading": 1, "seeding": 1, "paused": 1, "error": 0, "total": 3}
     assert q["active"][0]["progress"] == 50.0
-
-
-def test_music_no_password_in_url():
-    m = run(sources.fetch_music())
-    assert m["playing"][0]["title"] == "Strobe" and m["songs"] == 512
-    for _, _, params in CALLS:
-        assert "pw" not in params.values()
 
 
 def test_calendar():

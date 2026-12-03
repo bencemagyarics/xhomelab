@@ -32,10 +32,9 @@ services:
     networks:
       - default
       # Joined so the dashboard can reach these containers by name.
-      # Navidrome and Radicale only publish on 127.0.0.1, so this is the only way in.
+      # Radicale only publishes on 127.0.0.1, so this is the only way in.
       - pihole
       - qbittorrent
-      - navidrome
       - radicale
 
 networks:
@@ -45,9 +44,6 @@ networks:
   qbittorrent:
     external: true
     name: qbittorrent_default
-  navidrome:
-    external: true
-    name: navidrome_default
   radicale:
     external: true
     name: radicale_default

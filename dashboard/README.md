@@ -1,6 +1,6 @@
 # xhomelab dashboard
 
-A small, phone-first dashboard for the xhomelab server: server health, smart home controls, service stats, and music & day, all on one dark screen in the style of the network diagram.
+A small, phone-first dashboard for the xhomelab server: server health, smart home controls, service stats, and the day ahead, all on one dark screen in the style of the network diagram.
 
 It is a single FastAPI app with a plain HTML/CSS/JS front end (no build step). It installs on the phone as a PWA.
 
@@ -11,9 +11,9 @@ It is a single FastAPI app with a plain HTML/CSS/JS front end (no build step). I
 | **Server** | CPU (with a 5-minute sparkline), RAM, SSD and RAID usage, temperature, load, network, uptime, pending updates, reboot needed | Glances API, host status timer |
 | **Home** | Lights (toggle, dim, all off), robot vacuum (start, pause, dock, locate, battery), thermostat (current temperature, target up/down in Home Assistant's step) | Home Assistant |
 | **Services** | Container status, Pi-hole (queries, blocked %, clients), qBittorrent (speeds, active downloads), Tailscale devices online, last backup result; quick links in the footer | Pi-hole v6 API, qBittorrent API, host status timer |
-| **Music & day** | Now playing on Navidrome (with cover), library size, today's and upcoming calendar events, weather | Navidrome (Subsonic API), Radicale (CalDAV), Open-Meteo |
+| **Day** | Weather with a 6-day forecast, today's and tomorrow's calendar events | Open-Meteo, Radicale (CalDAV) |
 
-Music is **now playing only**. The Subsonic API can't control playback in another app (such as Substreamer), so there are no play/pause buttons.
+Navidrome appears as a container in **Services** (running / healthy), plus an optional quick link. There is no now-playing card: the Subsonic API can't control playback in another app, so it was left out.
 
 Each source is optional. If a URL or credential is missing, its card shows "not configured", and the rest of the page keeps working.
 
@@ -23,7 +23,7 @@ Each source is optional. If a URL or credential is missing, its card shows "not 
 Pixel (PWA) ──tailnet──▶ tailscale serve :8443 ──▶ 127.0.0.1:8090  dashboard container
                                                         │
           Glances, Home Assistant ◀── host.docker.internal
-          pihole, qbittorrent, navidrome, radicale ◀── their Docker networks
+          pihole, qbittorrent, radicale ◀── their Docker networks
           /var/lib/xhomelab-dashboard (read-only) ◀── host status timer (root, every minute)
 ```
 
@@ -33,7 +33,7 @@ Pixel (PWA) ──tailnet──▶ tailscale serve :8443 ──▶ 127.0.0.1:809
 ## Security
 
 - **Tailnet only.** The container listens on `127.0.0.1:8090`; only `tailscale serve` exposes it. No ports on the LAN, no Funnel.
-- **Secrets stay on the server** in `.env` (mode 600, git-ignored). The browser never sees a token or password; Navidrome album covers are proxied.
+- **Secrets stay on the server** in `.env` (mode 600, git-ignored). The browser never sees a token or password.
 - **Allow-listed controls.** The only actions are light toggle/brightness/all off, vacuum start/pause/dock/locate and thermostat target. Each one is checked against Home Assistant's current entities and limits before it is sent. Nothing else in Home Assistant can be called.
 - POST requests need a JSON body, the `X-Dashboard: 1` header and a matching `Origin`, which blocks cross-site requests.
 - Error messages are sanitized so upstream URLs and tokens never reach the page.

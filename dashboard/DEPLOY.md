@@ -14,12 +14,19 @@ This guide is written for **Claude running on the server** (`claude remote-contr
 ```bash
 df -h /
 ```
-You need **at least 1 GB free**. The image is about 215 MB, plus build cache. The SSD was 95 % full on 2026-12-01 because of the Google Takeout zips. If less than 1 GB is free, stop and ask the owner to move the zips first.
+The owner has decided to **install even though the SSD is tight** (95 % full on 2026-12-01 because of the Google Takeout zips). The finished image is about 215 MB; the build briefly needs roughly 500 MB more for the base image layers and pip, and step 4 frees the build cache right after. Just tell the owner the free space before and after. Only stop if less than **600 MB** is free, because a full root disk can break Pi-hole, Docker and the backup.
+
+If space is short, these are safe to free without asking (they only remove unused build data):
+```bash
+docker builder prune -f
+docker image prune -f
+```
+Anything else (Takeout zips, logs, other images) only with the owner's OK.
 
 ```bash
-docker network ls --format '{{.Name}}' | grep -E '^(pihole|qbittorrent|navidrome|radicale)_default$'
+docker network ls --format '{{.Name}}' | grep -E '^(pihole|qbittorrent|radicale)_default$'
 ```
-All four networks must exist. If one is missing, remove that network from `docker-compose.yml` and leave the matching URL empty in `.env`.
+All three networks must exist. If one is missing, remove that network from `docker-compose.yml` and leave the matching URL empty in `.env`.
 
 ```bash
 docker exec pihole pihole -v
@@ -70,14 +77,13 @@ Use whatever variables the script already has for the snapshot id and added size
 ```bash
 cp .env.example .env && chmod 600 .env
 ```
-Fill in the non-secret values yourself: `TZ=Europe/Bratislava`, the URLs (keep the defaults unless a check below says otherwise), and `WEATHER_LAT` / `WEATHER_LON` rounded to 2 decimals (ask the owner for the town). Then guide the owner to create each credential and type it into `nano .env` themselves:
+Fill in the non-secret values yourself (optionally `LINK_*` quick links, e.g. `LINK_NAVIDROME=https://xhomelab.<tailnet>.ts.net:4533`): `TZ=Europe/Bratislava`, the URLs (keep the defaults unless a check below says otherwise), and `WEATHER_LAT` / `WEATHER_LON` rounded to 2 decimals (ask the owner for the town). Then guide the owner to create each credential and type it into `nano .env` themselves:
 
 | Variable | How the owner creates it |
 |---|---|
 | `HA_TOKEN` | Home Assistant → profile (bottom left) → **Security** → **Long-lived access tokens** → Create, name it `dashboard`. |
 | `PIHOLE_PASSWORD` | Pi-hole → Settings → **Web interface / API** → switch to Expert → **Configure app password**. Use the app password, not the login password. |
 | `QBIT_USER` / `QBIT_PASSWORD` | The qBittorrent Web UI login. |
-| `NAVIDROME_USER` / `NAVIDROME_PASSWORD` | Create a **separate non-admin user** `dashboard` in Navidrome (Settings → Users). It can see what is playing and the song count, nothing more. |
 | `RADICALE_USER` / `RADICALE_PASSWORD` | The owner's Radicale login (needed to read their calendars). |
 
 Checks that might change a URL:
@@ -88,6 +94,8 @@ Checks that might change a URL:
 
 ```bash
 docker compose up -d --build
+docker builder prune -f
+df -h /
 docker compose ps
 curl -s http://127.0.0.1:8090/healthz
 curl -s http://127.0.0.1:8090/api/state | python3 -c "import json,sys; d=json.load(sys.stdin); [print(k, v['status'], v.get('error','')) for k,v in d['sources'].items()]"
@@ -100,7 +108,6 @@ Every source should say `ok`. Common fixes:
 | `home … login rejected (401)` | `HA_TOKEN` wrong or expired. Create a new one. |
 | `pihole … login rejected` | Use the **app** password, and make sure it's Pi-hole v6. |
 | `qbit … login rejected` | Check the username and password. Too many failed logins make qBittorrent ban the IP for a while. |
-| `music … login rejected` | Check the Navidrome user and password. |
 | `calendar … HTTP 404` | `RADICALE_USER` must match the first path segment of the calendar URLs. |
 | `host … not installed` | Step 2: the timer hasn't run, or `/var/lib/xhomelab-dashboard` is empty. |
 
@@ -122,7 +129,7 @@ On the phone: toggle one light, dim it, press **All off**, change the thermostat
 ## 7. Update the inventory
 
 Update `~/Desktop/Claude/SERVER.md` and the `diagram.md` inventory:
-- **Docker containers:** add `dashboard`, `xhomelab-dashboard:local`, `127.0.0.1:8090`, network `dashboard_default` (+ pihole/qbittorrent/navidrome/radicale networks), volume `/var/lib/xhomelab-dashboard:/state:ro`.
+- **Docker containers:** add `dashboard`, `xhomelab-dashboard:local`, `127.0.0.1:8090`, network `dashboard_default` (+ pihole/qbittorrent/radicale networks), volume `/var/lib/xhomelab-dashboard:/state:ro`.
 - **Compose projects:** add `~/Projects/xhomelab/dashboard`, read-only, non-root, all capabilities dropped.
 - **Services and ports:** add `127.0.0.1:8090`, tailnet only via `tailscale serve` HTTPS `:8443`.
 - **Tailscale Serve:** add `:8443 → dashboard`.
@@ -133,7 +140,7 @@ Then the owner can ask the cloud session to update the network diagram.
 ## Updating later
 
 ```bash
-cd ~/Projects/xhomelab && git pull && cd dashboard && docker compose up -d --build && docker image prune -f
+cd ~/Projects/xhomelab && git pull && cd dashboard && docker compose up -d --build && docker builder prune -f && docker image prune -f
 ```
 
 ## Removing it
