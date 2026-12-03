@@ -17,6 +17,7 @@ import config  # noqa: E402
 import sources  # noqa: E402
 
 CALLS = []
+QBIT_NEW_COOKIE = False
 
 
 def handler(request: httpx.Request) -> httpx.Response:
@@ -73,7 +74,11 @@ def handler(request: httpx.Request) -> httpx.Response:
         return httpx.Response(200, json={"blocking": "enabled"})
     # qBittorrent
     if p == "/api/v2/auth/login":
+        if QBIT_NEW_COOKIE:  # qBittorrent 5.1+: 204, cookie QBT_SID_<port>
+            return httpx.Response(204, headers={"set-cookie": "QBT_SID_8081=new; HttpOnly; path=/"})
         return httpx.Response(200, text="Ok.", headers={"set-cookie": "SID=abc; path=/"})
+    if p.startswith("/api/v2/") and request.headers.get("cookie") not in ("SID=abc", "QBT_SID_8081=new"):
+        return httpx.Response(403)
     if p == "/api/v2/transfer/info":
         return httpx.Response(200, json={"dl_info_speed": 1000, "up_info_speed": 50})
     if p == "/api/v2/torrents/info":
@@ -161,6 +166,13 @@ def test_qbit():
     q = run(sources.fetch_qbit())
     assert q["counts"] == {"downloading": 1, "seeding": 1, "paused": 1, "error": 0, "total": 3}
     assert q["active"][0]["progress"] == 50.0
+
+
+def test_qbit_new_cookie_name(monkeypatch):
+    monkeypatch.setattr(sys.modules[__name__], "QBIT_NEW_COOKIE", True)
+    q = run(sources.fetch_qbit())
+    assert q["counts"]["total"] == 3
+    assert sources._qbit_sid == "QBT_SID_8081=new"
 
 
 def test_calendar():

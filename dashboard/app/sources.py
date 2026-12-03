@@ -364,7 +364,7 @@ async def fetch_pihole() -> dict:
 # qBittorrent
 # --------------------------------------------------------------------------
 
-_qbit_sid: str | None = None  # "" = no login needed (auth bypass for the dashboard's subnet)
+_qbit_sid: str | None = None  # "name=value" cookie; "" = no login needed (auth bypass for the dashboard's subnet)
 DL_STATES = {"downloading", "metaDL", "forcedMetaDL", "forcedDL", "stalledDL", "queuedDL", "checkingDL", "allocating"}
 UP_STATES = {"uploading", "stalledUP", "forcedUP", "queuedUP", "checkingUP"}
 PAUSED = {"pausedDL", "pausedUP", "stoppedDL", "stoppedUP"}
@@ -380,17 +380,18 @@ async def _qbit_login() -> None:
                                 data={"username": config.QBIT_USER, "password": config.QBIT_PASSWORD},
                                 headers={"Referer": config.QBIT_URL})
     r.raise_for_status()
-    sid = r.cookies.get("SID")
-    if not sid:
+    # qBittorrent before 5.1 names the session cookie "SID", newer versions "QBT_SID_<port>".
+    name = next((k for k in r.cookies.keys() if k == "SID" or k.startswith("QBT_SID")), None)
+    if not name or not r.cookies.get(name):
         raise SourceError("login rejected")
-    _qbit_sid = sid
+    _qbit_sid = f"{name}={r.cookies.get(name)}"
 
 
 async def _qbit_get(path: str):
     if _qbit_sid is None:
         await _qbit_login()
     for attempt in (0, 1):
-        headers = {"Cookie": f"SID={_qbit_sid}"} if _qbit_sid else {}
+        headers = {"Cookie": _qbit_sid} if _qbit_sid else {}
         r = await get_client().get(f"{config.QBIT_URL}/api/v2/{path}", headers=headers)
         if r.status_code == 403 and attempt == 0:
             await _qbit_login()
