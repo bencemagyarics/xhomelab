@@ -1,6 +1,6 @@
 # XHOMELAB
 
-A small home server that runs DNS and ad blocking for the whole home network, a smart home, a password manager, contacts and calendars, music streaming, a file share and a torrent client. All of it fits on one second-hand mini PC in a self-built 10" rack.
+A small home server that runs DNS and ad blocking for the whole home network, a smart home, a password manager, contacts and calendars, music streaming, a file share, a torrent client and its own phone dashboard. All of it fits on one second-hand mini PC in a self-built 10" rack.
 
 ![XHOMELAB home network diagram](docs/xhomelab-diagram.png)
 
@@ -19,7 +19,7 @@ A small home server that runs DNS and ad blocking for the whole home network, a 
 | **Workloads** | Docker only: no VMs, no Proxmox |
 | **Remote access** | Tailscale. The server is an exit node and a subnet router for the LAN |
 | **Open to the internet** | Nothing. No port forwards, no DMZ, UPnP off, no reverse proxy or tunnel |
-| **Backups** | restic, encrypted, every night to Google Drive, with push alerts to the phone |
+| **Backups** | restic, encrypted, every night to Google Drive, with push alerts to the phone. **Failing since 2 Dec: the Google account is out of storage** |
 
 ## What runs on it
 
@@ -33,15 +33,17 @@ A small home server that runs DNS and ad blocking for the whole home network, a 
 | **Vaultwarden** | Self-hosted Bitwarden server for passwords | **Tailnet only**: HTTPS through `tailscale serve` on :443 |
 | **Radicale** | Contacts and calendars (CardDAV/CalDAV) | **Tailnet only**: HTTPS through `tailscale serve` on :5232 |
 | **Navidrome** *(test)* | Music streaming (Subsonic API, Substreamer app on the phone). New albums are sorted into the library automatically with beets every 15 minutes, from a drop folder or qBittorrent's `music` category. It runs on a small test library until the RAID drives are in | **Tailnet only**: HTTPS through `tailscale serve` on :4533 |
+| **Dashboard** | Phone-first status page and remote: server health, containers, Tailscale devices, updates, last backup, Pi-hole, qBittorrent, calendar and weather; switches and dims the lights, sets the thermostat and runs the vacuum through Home Assistant. Code in [`dashboard/`](dashboard/) | **Tailnet only**: HTTPS through `tailscale serve` on :8443, installed on the Pixel as an app |
 
 Each compose project gets its own `/24` from a pinned pool (`172.20.0.0/16`), so the container addresses never move.
 
 ### On the host
 
 - **Samba**: the `Shared` folder. You must log in (no guest access), and anonymous users can't list shares. It works from the Windows PC and, over Tailscale, from the laptop.
-- **Tailscale**: exit node, subnet router for `192.168.100.0/24`, Pi-hole as tailnet DNS, MagicDNS, and Serve for the two private apps.
+- **Tailscale**: exit node, subnet router for `192.168.100.0/24`, Pi-hole as tailnet DNS, MagicDNS, and Serve for the private apps (Vaultwarden, Radicale, Navidrome, the dashboard).
 - **OpenSSH** and **xrdp** for administration.
-- **Glances**: a stats API for a desktop widget on the laptop.
+- **Glances**: a stats API for a desktop widget on the laptop and for the dashboard.
+- **Dashboard status timer**: every minute, a small root job writes container states, Tailscale device names and pending updates to a JSON file for the dashboard, so the dashboard never needs the Docker or Tailscale socket.
 - **restic + rclone**: the nightly backup job.
 
 ## Devices
@@ -94,6 +96,11 @@ After every run, a short push notification goes to the phone through ntfy: ✅ s
 ### 8. Drew the diagram
 The full network on one page: fibre, ONT, router, switch and server; every container with its ports and network; the tailnet and its settings; the smart home; backups; what is exposed (nothing); and the complete IP plan.
 
+### 9. Built a dashboard (3 Dec)
+A custom, phone-first dashboard in the same dark style as the diagram, installed on the Pixel as a home-screen app. It shows the server, containers, tailnet, Pi-hole, qBittorrent, the last backup, the calendar and the weather, and controls the lights, thermostat and vacuum. It is tailnet only, keeps every secret in a `.env` on the server, only allows a short list of smart-home actions, and runs in a read-only, non-root container. Details: [`dashboard/README.md`](dashboard/README.md).
+
+Installing it also made backup failures visible: the backup script now logs restic's real error, which showed that the nightly runs since 2 December fail because the Google account's storage is full.
+
 ---
 
 ## Security model
@@ -105,15 +112,16 @@ Internet ──✗── router NAT (no forwards, no DMZ, UPnP off)
                                                IPv6: tailnet + DNS from the home prefix
 
 Tailnet ──✓── everything on xhomelab + the whole LAN (subnet router)
-              Vaultwarden & Radicale: tailnet only, HTTPS via tailscale serve
+              Vaultwarden, Radicale, Navidrome, dashboard: tailnet only, HTTPS via tailscale serve
 ```
 
 ## Roadmap
 
+- [ ] **Fix backups**: free space in the Google account (or move the restic repository to a dedicated backup target)
 - [ ] **Immich** (to replace Google Photos) on **2× 1 TB Seagate BarraCuda in RAID1 (btrfs)**: two free drives rescued from old PCs. Drive 1 is tested, wiped and ready; drive 2 is still being checked; the powered USB adapter is on its way. The Google Takeout export (2 zips, about 69 GB) is already downloaded on the server, ready for the import with immich-go.
 - [ ] **Second backup copy** on a USB disk
 - [ ] **Photos off-site**: once Immich runs, photos also go to Proton Drive (rclone sync). The encrypted restic backup to Google Drive stays.
 
 ---
 
-<sub>Last updated 1 December 2026.</sub>
+<sub>Last updated 3 December 2026.</sub>
